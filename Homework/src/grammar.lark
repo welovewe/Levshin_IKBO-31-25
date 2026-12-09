@@ -1,0 +1,26 @@
+// Грамматика учебного конфигурационного языка (вариант 15).
+
+start: statement*
+
+statement: NAME "=" value ";"
+
+?value: number
+      | string
+      | array
+      | const_ref
+
+number: NUMBER
+string: STRING
+
+array: "(" ")"
+     | "(" value ("," value)* ")"
+
+const_ref: "$" NAME "$"
+
+NUMBER: /0[bB][01]+/
+NAME: /[_A-Z][_a-zA-Z0-9]*/
+STRING: /"[^"\r\n]*"/
+
+%ignore /--[^\r\n]*/
+%ignore /\/#[\s\S]*?#\//
+%ignore /\s+/
