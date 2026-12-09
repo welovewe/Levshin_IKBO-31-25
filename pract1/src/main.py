@@ -5,6 +5,7 @@ import sys
 
 from src.errors import ShellError
 from src.repl import Shell, run_interactive, run_script
+from src.vfs import Vfs
 
 
 def build_arg_parser():
@@ -25,12 +26,23 @@ def report_params(args):
             print(f"[param] {key} = {value}")
 
 
+def show_motd(shell):
+    """Печатает приветствие motd при наличии файла в корне VFS."""
+    if shell.vfs is None:
+        return
+    text = shell.vfs.motd_text()
+    if text is not None:
+        shell.write(text)
+
+
 def main(argv=None):
     """Точка входа CLI; возвращает код завершения процесса."""
     args = build_arg_parser().parse_args(argv)
     report_params(args)
     try:
-        shell = Shell()
+        vfs = Vfs.load(args.vfs) if args.vfs else None
+        shell = Shell(vfs)
+        show_motd(shell)
         if args.script:
             run_script(shell, args.script)
         else:

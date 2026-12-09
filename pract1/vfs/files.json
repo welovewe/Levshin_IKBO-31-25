@@ -1,0 +1,12 @@
+{
+  "name": "files",
+  "root": {
+    "type": "dir",
+    "children": {
+      "motd": { "type": "file", "content": "VFS files" },
+      "a.txt": { "type": "file", "content": "a" },
+      "b.txt": { "type": "file", "content": "b" },
+      "data.bin": { "type": "file", "encoding": "base64", "content": "AAEC" }
+    }
+  }
+}

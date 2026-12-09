@@ -1,4 +1,4 @@
-"""Сквозные тесты параметров командной строки."""
+"""Сквозные тесты параметров командной строки и загрузки VFS."""
 
 import contextlib
 import io
@@ -47,7 +47,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("[param] script =", out)
 
     def test_vfs_param_debug(self):
-        """Параметр vfs выводится отладочно даже без загрузки."""
+        """Параметр vfs выводится отладочно."""
         path = self.write("s.emu", "exit\n")
         _, out, _ = self.run_main(
             ["--vfs", "some.json", "--script", str(path)]
@@ -60,3 +60,31 @@ class CliTests(unittest.TestCase):
             ["--script", str(self.root / "n.emu")]
         )
         self.assertEqual(code, 1)
+
+    def test_missing_vfs(self):
+        """Отсутствующий VFS даёт код 1 и сообщение."""
+        code, _, err = self.run_main(
+            ["--vfs", str(self.root / "n.json")]
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("vfs", err)
+
+    def test_broken_vfs(self):
+        """Неверный JSON VFS даёт код 1."""
+        path = self.write("bad.json", "{ invalid")
+        code, _, err = self.run_main(["--vfs", str(path)])
+        self.assertEqual(code, 1)
+        self.assertIn("vfs", err)
+
+    def test_motd_printed(self):
+        """motd из корня VFS печатается при старте."""
+        vfs = self.write(
+            "m.json",
+            '{"root": {"type": "dir", "children": '
+            '{"motd": {"type": "file", "content": "hi"}}}}',
+        )
+        script = self.write("s.emu", "exit\n")
+        _, out, _ = self.run_main(
+            ["--vfs", str(vfs), "--script", str(script)]
+        )
+        self.assertIn("hi", out)

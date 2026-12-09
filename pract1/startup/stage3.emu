@@ -1,0 +1,11 @@
+# Проверка команд прошлых этапов; VFS видна через motd при старте
+ls
+ls home
+cd home/user
+ls
+cd ..
+ls /
+cd missing
+ls missing
+badcommand foo
+exit

@@ -1,0 +1,33 @@
+{
+  "name": "deep",
+  "root": {
+    "type": "dir",
+    "children": {
+      "motd": { "type": "file", "content": "Добро пожаловать в VFS deep!" },
+      "readme.md": { "type": "file", "content": "# VFS" },
+      "home": {
+        "type": "dir",
+        "children": {
+          "user": {
+            "type": "dir",
+            "children": {
+              "notes.txt": { "type": "file", "content": "заметки" },
+              "todo": {
+                "type": "dir",
+                "children": {
+                  "task.txt": { "type": "file", "content": "дело" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "bin": {
+        "type": "dir",
+        "children": {
+          "hello": { "type": "file", "encoding": "base64", "content": "aGVsbG8=" }
+        }
+      }
+    }
+  }
+}
