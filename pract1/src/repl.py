@@ -1,6 +1,7 @@
 """Диалог с пользователем и выполнение команд эмулятора."""
 
 import sys
+from pathlib import Path
 
 from src.commands import COMMANDS
 from src.errors import ShellError
@@ -58,4 +59,20 @@ def run_interactive(shell):
             line = input(shell.prompt())
         except EOFError:
             break
+        run_line(shell, line)
+
+
+def run_script(shell, path):
+    """Выполняет стартовый скрипт, показывая ввод и вывод."""
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except OSError as err:
+        raise ShellError(f"script: не найден файл '{path}'") from err
+    for line in lines:
+        if not shell.running:
+            break
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        shell.write(shell.prompt() + line)
         run_line(shell, line)
