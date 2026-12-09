@@ -1,0 +1,61 @@
+"""Диалог с пользователем и выполнение команд эмулятора."""
+
+import sys
+
+from src.commands import COMMANDS
+from src.errors import ShellError
+from src.parser import parse
+
+
+class Shell:
+    """Состояние эмулятора: текущий каталог и поток вывода."""
+
+    def __init__(self, vfs=None, out=None):
+        """Создаёт состояние с корневым текущим каталогом."""
+        self.vfs = vfs
+        self.cwd_parts = []
+        self.out = out if out is not None else sys.stdout
+        self.running = True
+
+    @property
+    def cwd(self):
+        """Возвращает текущий каталог в виде строки."""
+        return "/" + "/".join(self.cwd_parts)
+
+    def prompt(self):
+        """Возвращает приглашение с именем VFS и текущим каталогом."""
+        name = self.vfs.name if self.vfs else "vfs"
+        return f"{name}:{self.cwd}$ "
+
+    def write(self, text):
+        """Печатает строку в поток вывода эмулятора."""
+        print(text, file=self.out)
+
+    def execute(self, line):
+        """Разбирает и выполняет одну строку ввода."""
+        parsed = parse(line)
+        if parsed is None:
+            return
+        name, args = parsed
+        handler = COMMANDS.get(name)
+        if handler is None:
+            raise ShellError(f"{name}: command not found")
+        handler(self, args)
+
+
+def run_line(shell, line):
+    """Выполняет строку, печатая сообщение при ошибке."""
+    try:
+        shell.execute(line)
+    except ShellError as err:
+        shell.write(str(err))
+
+
+def run_interactive(shell):
+    """Читает команды из stdin до exit или конца ввода."""
+    while shell.running:
+        try:
+            line = input(shell.prompt())
+        except EOFError:
+            break
+        run_line(shell, line)
