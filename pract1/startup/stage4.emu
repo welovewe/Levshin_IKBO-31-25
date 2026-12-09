@@ -1,0 +1,14 @@
+# Основные команды: режимы и ошибки
+pwd
+who
+cal
+cal 2024
+cal abc
+cd home/user
+pwd
+ls
+cd /
+ls home bin
+cd motd
+ls missing
+exit

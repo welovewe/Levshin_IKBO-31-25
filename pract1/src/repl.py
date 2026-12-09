@@ -9,7 +9,7 @@ from src.parser import parse
 
 
 class Shell:
-    """Состояние эмулятора: текущий каталог и поток вывода."""
+    """Состояние эмулятора: VFS, текущий каталог и поток вывода."""
 
     def __init__(self, vfs=None, out=None):
         """Создаёт состояние с корневым текущим каталогом."""
@@ -31,6 +31,12 @@ class Shell:
     def write(self, text):
         """Печатает строку в поток вывода эмулятора."""
         print(text, file=self.out)
+
+    def resolve(self, path):
+        """Разрешает путь через VFS либо сообщает об её отсутствии."""
+        if self.vfs is None:
+            raise ShellError("vfs: не подключена")
+        return self.vfs.resolve(path, self.cwd_parts)
 
     def execute(self, line):
         """Разбирает и выполняет одну строку ввода."""
