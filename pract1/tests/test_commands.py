@@ -1,4 +1,4 @@
-"""Тесты основных команд эмулятора и обработки ошибок."""
+"""Тесты команд эмулятора и обработки ошибок."""
 
 import io
 import unittest
@@ -8,7 +8,7 @@ from tests.fixtures import make_vfs
 
 
 class CommandTests(unittest.TestCase):
-    """Проверяет режимы основных команд."""
+    """Проверяет режимы команд и изменение VFS в памяти."""
 
     def setUp(self):
         """Создаёт эмулятор с VFS и буфером вывода."""
@@ -78,6 +78,50 @@ class CommandTests(unittest.TestCase):
     def test_cal_range(self):
         """cal с годом вне диапазона даёт ошибку."""
         self.assertIn("out of range", self.run_cmd("cal 0"))
+
+    def test_cp_file(self):
+        """cp копирует файл в памяти."""
+        self.run_cmd("cp motd copy")
+        self.assertIn("copy", self.run_cmd("ls"))
+
+    def test_cp_dir_without_r(self):
+        """cp каталога без -r даёт ошибку."""
+        self.assertIn("use -r", self.run_cmd("cp home x"))
+
+    def test_cp_recursive(self):
+        """cp -r копирует каталог рекурсивно."""
+        self.run_cmd("cp -r home home2")
+        self.assertIn("user/", self.run_cmd("ls home2"))
+
+    def test_cp_independent(self):
+        """Копия каталога не разделяет состояние с оригиналом."""
+        self.run_cmd("cp -r home home2")
+        self.run_cmd("cp motd home2/extra")
+        self.assertNotIn("extra", self.run_cmd("ls home"))
+
+    def test_mv_rename(self):
+        """mv переименовывает файл."""
+        self.run_cmd("mv motd m2")
+        text = self.run_cmd("ls")
+        self.assertIn("m2", text)
+        self.assertNotIn("motd", text)
+
+    def test_mv_into_dir(self):
+        """mv перемещает файл в существующий каталог."""
+        self.run_cmd("mv motd home")
+        self.assertIn("motd", self.run_cmd("ls home"))
+
+    def test_mv_arity(self):
+        """mv с неверным числом аргументов даёт ошибку."""
+        self.assertIn("usage", self.run_cmd("mv a b c"))
+
+    def test_mv_into_itself(self):
+        """mv каталога внутрь себя даёт ошибку."""
+        self.assertIn("itself", self.run_cmd("mv home home/sub"))
+
+    def test_mv_same(self):
+        """mv на тот же путь даёт ошибку."""
+        self.assertIn("same", self.run_cmd("mv motd motd"))
 
     def test_unknown(self):
         """Неизвестная команда даёт command not found."""

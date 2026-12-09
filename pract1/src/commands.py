@@ -2,6 +2,7 @@
 
 import calendar
 import datetime
+from copy import deepcopy
 
 from src.errors import ShellError
 from src.vfs import DirNode, FileNode
@@ -77,6 +78,75 @@ def cmd_cd(shell, args):
     shell.cwd_parts = parts
 
 
+def destination(shell, path):
+    """Разбирает путь назначения на родительский каталог и имя."""
+    parts = shell.vfs.normalize(path, shell.cwd_parts)
+    if not parts:
+        raise ShellError(f"{path}: нельзя изменить корень")
+    parent = shell.vfs.node_at(parts[:-1])
+    if not isinstance(parent, DirNode):
+        raise ShellError(f"{path}: Not a directory")
+    return parent, parts[-1]
+
+
+def is_subpath(parent, child):
+    """Проверяет, что child лежит внутри parent (или совпадает)."""
+    return child[:len(parent)] == parent
+
+
+def remove_node(shell, parts):
+    """Удаляет узел из родительского каталога."""
+    parent = shell.vfs.node_at(parts[:-1])
+    del parent.children[parts[-1]]
+
+
+def place(shell, src_parts, src, dst_path, make_copy):
+    """Кладёт узел в назначение, перемещая или копируя его."""
+    dst_parts = shell.vfs.normalize(dst_path, shell.cwd_parts)
+    if dst_parts == src_parts:
+        raise ShellError("source and destination are the same")
+    if isinstance(src, DirNode) and is_subpath(src_parts, dst_parts):
+        raise ShellError("cannot move or copy into itself")
+    parent, name = destination(shell, dst_path)
+    existing = parent.children.get(name)
+    if isinstance(existing, DirNode):
+        existing.children[src_parts[-1]] = (
+            deepcopy(src) if make_copy else src
+        )
+    else:
+        parent.children[name] = deepcopy(src) if make_copy else src
+    if not make_copy:
+        remove_node(shell, src_parts)
+
+
+def cmd_mv(shell, args):
+    """Перемещает или переименовывает узел VFS в памяти."""
+    if len(args) != TWO:
+        raise ShellError("mv: usage: mv SRC DST")
+    src_parts, src = shell.resolve(args[0])
+    if not src_parts:
+        raise ShellError("mv: нельзя переместить корень")
+    place(shell, src_parts, src, args[1], make_copy=False)
+
+
+def extract_flag(args):
+    """Отделяет флаг -r от операндов команды cp."""
+    recursive = "-r" in args
+    paths = [item for item in args if item != "-r"]
+    return recursive, paths
+
+
+def cmd_cp(shell, args):
+    """Копирует файл или каталог (с -r) в памяти."""
+    recursive, paths = extract_flag(args)
+    if len(paths) != TWO:
+        raise ShellError("cp: usage: cp [-r] SRC DST")
+    src_parts, src = shell.resolve(paths[0])
+    if isinstance(src, DirNode) and not recursive:
+        raise ShellError(f"cp: {paths[0]}: is a directory (use -r)")
+    place(shell, src_parts, src, paths[1], make_copy=True)
+
+
 COMMANDS = {
     "exit": cmd_exit,
     "pwd": cmd_pwd,
@@ -84,4 +154,6 @@ COMMANDS = {
     "cal": cmd_cal,
     "ls": cmd_ls,
     "cd": cmd_cd,
+    "mv": cmd_mv,
+    "cp": cmd_cp,
 }

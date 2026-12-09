@@ -1,0 +1,13 @@
+# Копирование и перемещение в памяти
+ls
+cp motd motd.bak
+ls
+mv motd.bak home/backup
+ls home
+cp -r home home2
+mv home2 home/sub
+ls home
+cp home copy
+mv missing target
+cp motd
+exit
